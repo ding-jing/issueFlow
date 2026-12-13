@@ -20,6 +20,10 @@
 - [告警、日志与维护证据（PDF 第 291-316 页）](07_alarms_logs_maintenance.md)
 - [型号、端口与通信能力速查（PDF 第 338-344、347 页）](08_model_limits_ports.md)
 
+## 工商业逆变器解决方案补充
+
+- [工商业逆变器解决方案排障参考（SmartLogger3000）](09_inverter_solution_smartlogger3000.md)
+
 ## FAQ 速查
 
 - [App 连接与登录条件（PDF 第 317-318 页）](FAQ_01.md)
