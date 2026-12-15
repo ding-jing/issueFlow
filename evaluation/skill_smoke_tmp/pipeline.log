@@ -1,0 +1,30 @@
+2026-12-15 23:47:06 INFO 本次评估开始：cases=1, max_repairs=1, output=D:\workspace\issueFlow\evaluation\skill_smoke_tmp\model_outputs.jsonl, trace=D:\workspace\issueFlow\evaluation\skill_smoke_tmp\pipeline_trace.jsonl
+2026-12-15 23:47:06 INFO ========== C05 开始：防逆流已启动但仍允许向电网输出5kW，现场许可最大馈网功率为0kW。（skill=@issue_analysis，reference 附件 2 个）==========
+2026-12-15 23:47:06 INFO C05: 第 1/2 轮，阶段=生成答案
+2026-12-15 23:47:06 INFO C05 generate: 调用 OpenCode（model=默认模型, attachments=2, timeout=300s）
+2026-12-15 23:47:57 INFO C05 generate: OpenCode 进程结束（returncode=0, 50.66s）
+2026-12-15 23:47:57 INFO C05 generate: 收到输出（2087 字符, session=ses_d841c9386ffeQp4J09eLg16Wc7）
+2026-12-15 23:47:57 INFO C05: 确定性检查 未通过（1 项问题）
+2026-12-15 23:47:57 WARNING C05: 条件检查失败：current value not reproduced for 最大馈送电网功率: expected 配置20kW；电网许可0kW
+2026-12-15 23:47:57 INFO C05 review: 调用 OpenCode（model=默认模型, attachments=2, timeout=300s）
+2026-12-15 23:48:48 INFO C05 review: OpenCode 进程结束（returncode=0, 50.97s）
+2026-12-15 23:48:48 INFO C05 review: 收到输出（290 字符, session=ses_d841bce74ffeqQu8E2vjR9icB4）
+2026-12-15 23:48:48 INFO C05: 语义审查 通过（0 项问题）
+2026-12-15 23:48:48 WARNING C05: 本轮未通过；下一轮将先修改 SKILL.md，再重新生成答案
+2026-12-15 23:48:48 INFO C05: 第 2/2 轮，阶段=生成答案
+2026-12-15 23:48:48 INFO C05: 根据上一轮评估反馈改进 SKILL.md
+2026-12-15 23:48:48 INFO C05 skill_update: 调用 OpenCode（model=默认模型, attachments=2, timeout=300s）
+2026-12-15 23:49:56 INFO C05 skill_update: OpenCode 进程结束（returncode=0, 68.03s）
+2026-12-15 23:49:56 INFO C05 skill_update: 收到输出（2646 字符, session=ses_d841b07c9ffeXa6v08EG6Ey67R）
+2026-12-15 23:49:56 INFO C05: SKILL.md 已更新（sha256 ce64d0135a89 → 0197e2e1de1f）
+2026-12-15 23:49:56 INFO C05 generate: 调用 OpenCode（model=默认模型, attachments=2, timeout=300s）
+2026-12-15 23:50:52 INFO C05 generate: OpenCode 进程结束（returncode=0, 55.73s）
+2026-12-15 23:50:52 INFO C05 generate: 收到输出（2139 字符, session=ses_d8419fd78ffemtRFxgn4i8bbeP）
+2026-12-15 23:50:52 INFO C05: 确定性检查 未通过（1 项问题）
+2026-12-15 23:50:52 WARNING C05: 条件检查失败：current value not reproduced for 最大馈送电网功率: expected 配置20kW；电网许可0kW
+2026-12-15 23:50:52 INFO C05 review: 调用 OpenCode（model=默认模型, attachments=2, timeout=300s）
+2026-12-15 23:51:42 INFO C05 review: OpenCode 进程结束（returncode=0, 50.34s）
+2026-12-15 23:51:42 INFO C05 review: 收到输出（253 字符, session=ses_d841923c0fferYGwOxnUj2clCj）
+2026-12-15 23:51:42 INFO C05: 语义审查 通过（0 项问题）
+2026-12-15 23:51:42 INFO [FAIL] C05（2 attempt(s)）
+2026-12-15 23:51:42 INFO 评估结束：0/1 passed；输出=D:\workspace\issueFlow\evaluation\skill_smoke_tmp\model_outputs.jsonl；trace=D:\workspace\issueFlow\evaluation\skill_smoke_tmp\pipeline_trace.jsonl；日志=D:\workspace\issueFlow\evaluation\skill_smoke_tmp\pipeline.log

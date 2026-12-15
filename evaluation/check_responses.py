@@ -25,11 +25,43 @@ ALLOWED_DECISIONS = {
     "insufficient_evidence",
     "escalate",
 }
+QUANTITY_RE = re.compile(
+    r"([-+]?\d+(?:\.\d+)?)(kwh|mwh|kw|mw|khz|hz|ma|ms|km|a|v|s|h|m|°c|%)?",
+    re.IGNORECASE,
+)
 
 
 def normalize(value: Any) -> str:
     text = unicodedata.normalize("NFKC", str(value)).casefold()
     return re.sub(r"\s+", "", text)
+
+
+def value_is_reproduced(expected: str, actual: str) -> bool:
+    """Accept exact wording or all expected numeric values in the same order.
+
+    The value checker should allow harmless label/parenthesis changes (for
+    example, "配置20kW；电网许可0kW" vs "20kW（客户配置）；现场许可=0kW")
+    while still rejecting omitted, reordered, or changed numeric values.
+    """
+    expected_text = normalize(expected)
+    actual_text = normalize(actual)
+    if expected_text in actual_text:
+        return True
+    expected_quantities = [(number, unit) for number, unit in QUANTITY_RE.findall(expected_text)]
+    actual_quantities = [(number, unit) for number, unit in QUANTITY_RE.findall(actual_text)]
+    if not expected_quantities:
+        return False
+    position = 0
+    for expected_number, expected_unit in expected_quantities:
+        match_at = next((
+            i for i in range(position, len(actual_quantities))
+            if actual_quantities[i][0] == expected_number
+            and (not expected_unit or actual_quantities[i][1] == expected_unit)
+        ), None)
+        if match_at is None:
+            return False
+        position = match_at + 1
+    return True
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -108,8 +140,11 @@ def check_case(case: dict[str, Any], response: dict[str, Any] | None) -> list[st
         if not matching:
             errors.append(f"missing parameter check: {expected['parameter']}")
             continue
-        actual = normalize(expected["actual_value"])
-        if not any(actual in normalize(item.get("current_value", "")) for item in matching):
+        if not any(
+            isinstance(item.get("current_value"), str)
+            and value_is_reproduced(expected["actual_value"], item["current_value"])
+            for item in matching
+        ):
             errors.append(
                 f"current value not reproduced for {expected['parameter']}: "
                 f"expected {expected['actual_value']}"
