@@ -1,4 +1,4 @@
-# 维护团队运营看板｜方案设计 v0.5
+# 维护团队运营看板｜方案设计 v0.6
 
 ## 1. 目标
 
@@ -110,50 +110,41 @@
 4. 用户/团队的访问范围、数据刷新频率和报告受众。
 5. GitHub 归档路径建议为 docs/design/maintenance-ops-dashboard.md；需确认仓库写入权限与目录规范。
 
-## 11. 独立内部 Web 应用架构（前后端）
+## 11. 独立内部 Web 应用架构（已定方向）
 
-### 运行单元
+### 架构决策
+采用一个独立的 Django 内部 Web 应用，包含网页界面和 Python 后端，前后端同一代码库、同一应用部署。页面用 Django templates 服务端渲染，HTMX 负责筛选、刷新表格和展开明细；只在图表等必要处加入少量 JavaScript。首版不建独立 SPA。
 
-* **Django Web 应用**：包含面向团队的前端页面和 Python 后端逻辑，负责登录、筛选、聚合查询、报告查看和复核操作。
-* **同步/报告 Worker**：与 Web 应用共用代码库和数据模型，以独立进程运行，负责 PCare、Onebox、DPMP 的定时同步、全量校准、指标计算和 AI 报告任务。
-* **PostgreSQL**：保存规范化快照、来源元信息、同步状态和 AI 报告记录。
+### 运行单元与数据流
+- **Django Web 应用**：负责 SSO 接入、页面、筛选、汇总查询、报告查看和人工复核。
+- **同步/报告 Worker**：同一 Python 代码库中的独立进程，定时读取 PCare、Onebox、DPMP，规范化后写入 PostgreSQL；也负责指标计算和 AI 报告任务。
+- **浏览器**只访问 Django 应用；后端使用三个数据源各自的只读凭证，浏览器不直连内部系统。
+- **PostgreSQL**保存规范化快照、来源元信息、同步状态和 AI 报告记录；Onebox 原文件留在 Onebox，只存链接和获准分析的文本。
 
-### 模块边界
+### Python 模块边界
+- dashboard：总览、问题进展、风险/报告列表、数据源健康状态。
+- integrations：PCare、Onebox、DPMP 各自独立的 API 客户端、字段映射和同步命令。
+- analytics：统计口径、趋势和确定性风险规则。
+- reports：AI 分类、日报/周报草稿、证据引用和人工复核状态。
+- accounts：公司 SSO 和访问权限。
+- operations：同步日志、运行状态、审计记录和健康检查。
 
-* dashboard：总览、问题进展、风险、统计、数据源健康状态。
-* integrations：pcare、onebox、dpmp 三个独立只读适配器。
-* analytics：统计口径、趋势和确定性风险规则。
-* reports：AI 分类、日报/周报草稿、证据引用和人工复核状态。
-* accounts：公司 SSO 接入和看板访问权限。
-* operations：同步日志、运行状态、审计记录和健康检查。
-
-### 请求与数据流
-
-* 浏览器请求 Django 页面；Django 后端读取 PostgreSQL 并返回完整页面或局部 HTML。
-* HTMX 可用于筛选、刷新表格和展开明细，避免首版维护大型 JavaScript 前端。
-* Worker 使用独立系统凭证读取三个内部系统，规范化后写入 PostgreSQL；浏览器永不直接访问数据源。
-* 报告生成作为后台任务运行，完成后由 Django 页面查看和复核。
-
-### MVP 技术选择
-
-* \*\*推荐方案：Django + Django templates + HTMX + PostgreSQL。\*\*主要业务逻辑、数据模型、同步器和报告流程都用 Python 编写。Django 提供 Python ORM、数据库模型和迁移能力；其自带管理界面适合内部维护入口，面向团队的主看板仍使用专门页面。HTMX 通过 HTML 属性发起请求并替换局部 HTML，适合常见筛选和表格交互。
-* \*\*规模取舍：\*\*2,000 多条问题单由 PostgreSQL 索引、分页和按需聚合即可支撑；首版不引入 Elasticsearch、向量数据库、Kafka、Redis 或微服务。Onebox 原始文件继续留在 Onebox，数据库只保存元数据、链接和获准分析的文本。
-* \*\*定时任务：\*\*首版将同步写成 Django 管理命令，由公司现有定时任务平台或系统调度器启动；任务记录保存在数据库。只有在任务耗时、并发或重试要求提高后，再引入 Celery/消息队列。
-* \*\*前后端严格分离的备选：\*\*若需要独立部署 SPA 与 API，可采用 FastAPI 后端和 React 前端。FastAPI 基于 OpenAPI 提供自动 API 文档；这种路线会增加 JavaScript/TypeScript 前端的维护成本，因此不作为当前默认方案。
-* \*\*部署与认证：\*\*部署在公司内网或受控云环境；接入公司 SSO。PCare、Onebox、DPMP 凭证只存放于内部密钥管理系统，采用只读权限。
+### MVP 技术方案
+- **Django + Django templates + HTMX + PostgreSQL。**主要业务逻辑、数据模型、同步器和报告流程使用 Python。Django 的 ORM 以 Python 模型定义数据结构；自带 Admin 可用于维护入口，团队运营看板使用专门页面。
+- **数据规模：**约 2,000 多条问题单由 PostgreSQL 索引、分页和按需聚合即可支撑。首版不引入微服务、Elasticsearch、向量数据库、Redis 或 Kafka。
+- **后台任务：**将同步和报告生成为 Django 管理命令，由公司已有定时任务平台或系统调度器触发；先记录任务状态和错误，暂不引入 Celery/消息队列。若后续任务变长、并发增加或需要更强重试，再评估队列。
+- **部署与认证：**部署在公司内网或受控云环境；接入公司 SSO。PCare、Onebox、DPMP 凭证存放于内部密钥管理系统，采用只读权限。
 
 ### 建议的 Python 项目结构
-
-* config：环境配置、URL 和认证入口。
-* apps/dashboard：页面、筛选和汇总查询。
-* apps/integrations：三个系统的 API 客户端、字段映射和同步命令。
-* apps/analytics：指标计算和风险规则。
-* apps/reports：AI 任务、报告存储和复核流程。
-* apps/operations：同步状态、运行记录和健康检查。
+- config：环境配置、URL 和认证入口。
+- apps/dashboard：页面、筛选和汇总查询。
+- apps/integrations：三个系统的客户端、字段映射和同步命令。
+- apps/analytics：指标计算和风险规则。
+- apps/reports：AI 任务、报告存储和复核流程。
+- apps/operations：同步状态、运行记录和健康检查。
 
 ### 实施顺序
-
-1. 确认内网部署、SSO 和数据库标准，收集三个系统的接口文档与样例。
+1. 确认内网部署、SSO、数据库标准，收集三个系统的接口文档与样例。
 2. 建立 Django 项目、PostgreSQL 数据模型、权限和模拟数据页面。
 3. 分别接入 PCare、DPMP、Onebox；先打通最小只读字段集和同步健康页。
 4. 实现总览、问题列表、风险/报告列表和来源跳转。
@@ -161,12 +152,9 @@
 6. 完成权限核验、同步失败恢复、监控和内网发布。
 
 ### 当前待定
-
-具体 SSO、部署平台、数据源接口和刷新频率需与公司内部标准及系统负责人确认。若前后端必须独立部署，再将默认技术方案切换为 FastAPI + React。
+具体 SSO、部署平台、数据源接口和刷新频率需与公司内部标准及系统负责人确认；目前尚无 PCare、Onebox、DPMP 的接口文档与读取授权。
 
 ### 技术参考
-
-* Django ORM 与数据库模型：[Django at a glance](<https://docs.djangoproject.com/en/6.0/intro/overview/>)
-* Django 管理界面的适用范围：[Django admin](<https://docs.djangoproject.com/en/6.0/ref/contrib/admin/>)
-* HTML 驱动的局部交互：[HTMX documentation](<https://htmx.org/docs/>)
-* 独立 API 方案：[FastAPI features](<https://fastapi.tiangolo.com/features/>)
+- [Django ORM 与数据库模型](https://docs.djangoproject.com/en/6.0/intro/overview/)
+- [Django 管理界面适用范围](https://docs.djangoproject.com/en/6.0/ref/contrib/admin/)
+- [HTMX 文档](https://htmx.org/docs/)
